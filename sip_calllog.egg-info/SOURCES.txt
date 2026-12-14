@@ -1,0 +1,16 @@
+pyproject.toml
+calllog/__init__.py
+calllog/__main__.py
+calllog/config.py
+calllog/db.py
+calllog/sip.py
+calllog/web.py
+calllog/static/style.css
+calllog/templates/index.html
+sip_calllog.egg-info/PKG-INFO
+sip_calllog.egg-info/SOURCES.txt
+sip_calllog.egg-info/dependency_links.txt
+sip_calllog.egg-info/entry_points.txt
+sip_calllog.egg-info/requires.txt
+sip_calllog.egg-info/top_level.txt
+tests/test_calllog.py

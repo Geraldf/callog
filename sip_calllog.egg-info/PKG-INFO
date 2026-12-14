@@ -1,0 +1,9 @@
+Metadata-Version: 2.4
+Name: sip-calllog
+Version: 1.0.0
+Summary: Registriert sich per SIP (z. B. Telekom), speichert eingehende Anrufe in SQLite und zeigt sie im Web-Portal.
+Requires-Python: >=3.11
+Requires-Dist: fastapi>=0.110
+Requires-Dist: uvicorn>=0.29
+Requires-Dist: jinja2>=3.1
+Requires-Dist: tzdata

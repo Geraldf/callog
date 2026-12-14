@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="/static/style.css?v={{ version }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📞</text></svg>">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-inner">
+    <h1>{{ title }}</h1>
+    <div class="regs">
+      {% for a in accounts %}
+        <span class="reg {{ 'ok' if a.ok else 'bad' }}"
+              title="{{ a.user }} – {{ a.status }}{% if a.last_error %}: {{ a.last_error }}{% endif %}{% if a.public_addr %} · öffentlich {{ a.public_addr }}{% endif %}">
+          <i></i>{{ a.label }}{% if not a.ok %} · {{ 'Fehler' if a.status == 'error' else a.status }}{% endif %}
+        </span>
+      {% else %}
+        <span class="reg bad"><i></i>kein SIP-Konto konfiguriert</span>
+      {% endfor %}
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <form class="filters" method="get" action="/" id="filters">
+    <div class="presets" role="group" aria-label="Zeitraum">
+      {% for key, label in [('heute','Heute'),('7','7 Tage'),('30','30 Tage'),('90','90 Tage'),('alle','Alle')] %}
+        <button type="submit" data-preset="{{ key }}" class="{{ 'active' if f.preset == key }}">{{ label }}</button>
+      {% endfor %}
+    </div>
+    <div class="row">
+      <label>Von <input type="date" name="von" value="{{ f.von.isoformat() if f.von }}"></label>
+      <label>Bis <input type="date" name="bis" value="{{ f.bis.isoformat() if f.bis }}"></label>
+      <label class="grow">Suche <input type="search" name="q" value="{{ f.q }}" placeholder="Nummer oder Name"></label>
+      <label>Status
+        <select name="status">
+          <option value="">alle</option>
+          {% for key, label in statuses.items() %}
+            <option value="{{ key }}" {{ 'selected' if f.status == key }}>{{ label }}</option>
+          {% endfor %}
+          <option value="anonymous" {{ 'selected' if f.status == 'anonymous' }}>Nummer unterdrückt</option>
+        </select>
+      </label>
+      {% if lines|length > 1 %}
+      <label>Angerufen
+        <select name="line">
+          <option value="">alle</option>
+          {% for l in lines %}<option value="{{ l }}" {{ 'selected' if f.line == l }}>{{ l }}</option>{% endfor %}
+        </select>
+      </label>
+      {% endif %}
+      <input type="hidden" name="preset" value="{{ f.preset }}" id="preset">
+      <button type="submit" class="primary" id="apply">Filtern</button>
+      <a class="btn" href="/">Zurücksetzen</a>
+      <a class="btn" href="/export.csv?{{ f.query_string() }}">CSV</a>
+    </div>
+  </form>
+
+  <section class="stats">
+    <div><b>{{ stats.total }}</b><span>Anrufe</span></div>
+    <div class="missed"><b>{{ stats.missed }}</b><span>verpasst</span></div>
+    <div class="answered"><b>{{ stats.answered }}</b><span>angenommen</span></div>
+    <div><b>{{ stats.anonymous }}</b><span>unterdrückt</span></div>
+    <div><b>{{ stats.callers }}</b><span>verschiedene Anrufer</span></div>
+  </section>
+
+  {% if truncated %}<p class="note">Es werden nur die neuesten 5000 Anrufe angezeigt – bitte Zeitraum einschränken.</p>{% endif %}
+
+  {% for day in days %}
+  <section class="day">
+    <h2>
+      <span>{% if day.relative %}<em>{{ day.relative }}</em> · {% endif %}{{ day.label }}</span>
+      <small>{{ day.total }} Anruf{{ 'e' if day.total != 1 }}{% if day.missed %} · <span class="m">{{ day.missed }} verpasst</span>{% endif %}</small>
+    </h2>
+    <table>
+      <thead><tr><th>Uhrzeit</th><th>Anrufer</th><th>Angerufen</th><th>Status</th><th class="r">Klingeldauer</th></tr></thead>
+      <tbody>
+      {% for c in day.calls %}
+        <tr class="st-{{ c.status }}">
+          <td class="mono">{{ c.time }}</td>
+          <td>
+            {% if c.caller_number %}
+              <a class="num mono" href="/?{{ f.query_string(q=c.caller_number, preset='alle', status='', line='') }}"
+                 title="Alle Anrufe dieser Nummer">{{ c.caller_number }}</a>
+              {% if c.caller_name %}<span class="name">{{ c.caller_name }}</span>{% endif %}
+              {% if counts.get(c.caller_number, 0) > 1 %}<span class="count" title="Anrufe insgesamt">{{ counts[c.caller_number] }}×</span>{% endif %}
+            {% else %}
+              <span class="anon">Nummer unterdrückt</span>
+            {% endif %}
+          </td>
+          <td class="mono dim">{{ c.called_number or '' }}</td>
+          <td><span class="badge b-{{ c.status }}" {% if c.end_reason %}title="{{ c.end_reason }}"{% endif %}>{{ c.status_text }}</span></td>
+          <td class="r dim">{{ c.ring_text }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% else %}
+    <p class="empty">Keine Anrufe für diese Auswahl.</p>
+  {% endfor %}
+</main>
+
+<footer class="wrap foot">
+  <label><input type="checkbox" id="auto" checked> automatisch aktualisieren</label>
+</footer>
+
+<script>
+  // Zeitraum: Preset-Knöpfe setzen das versteckte Feld, eigenes Datum -> "custom"
+  const form = document.getElementById('filters');
+  const preset = document.getElementById('preset');
+  const dates = form.querySelectorAll('input[type=date]');
+  dates.forEach(el => el.addEventListener('change', () => { preset.value = 'custom'; }));
+  form.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+    preset.value = b.dataset.preset; dates.forEach(el => el.disabled = true);
+  }));
+  // Auto-Refresh: 5 s während ein Anruf klingelt, sonst 30 s; nicht während der Eingabe
+  const auto = document.getElementById('auto');
+  auto.checked = localStorage.getItem('calllog-auto') !== '0';
+  auto.addEventListener('change', () => localStorage.setItem('calllog-auto', auto.checked ? '1' : '0'));
+  setTimeout(function tick() {
+    const typing = document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName);
+    if (auto.checked && !typing) location.reload(); else setTimeout(tick, 5000);
+  }, {{ 5000 if ringing else 30000 }});
+</script>
+</body>
+</html>

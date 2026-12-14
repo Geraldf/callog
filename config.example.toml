@@ -1,0 +1,45 @@
+# SIP-CallLog – Konfiguration
+# Kopie nach /etc/calllog/config.toml, Rechte 640 (enthält Passwörter!)
+#
+# Die Account-Werte am einfachsten 1:1 aus dem funktionierenden Zoiper-Konto übernehmen.
+
+[[accounts]]
+label     = "Festnetz"                 # Anzeigename im Portal
+user      = "0891234567"               # Zoiper: "Benutzername" – Rufnummer mit Vorwahl
+auth_user = "anonymous@t-online.de"    # Zoiper: "Authentifizierungs-Benutzername" (leer = wie user)
+password  = "geheim"                   # Zoiper: "Passwort"
+domain    = "tel.t-online.de"          # Zoiper: "Domain / Host"
+# registrar = "tel.t-online.de:5060"   # optional: Outbound-Proxy, falls in Zoiper gesetzt
+# number  = "0891234567"               # optional: Rufnummer, falls user keine Nummer ist
+expires   = 600                        # Registrierungsdauer in Sekunden
+
+# Weitere Rufnummern einfach als zusätzlichen [[accounts]]-Block anlegen.
+# [[accounts]]
+# label     = "Büro"
+# user      = "0897654321"
+# auth_user = "anonymous@t-online.de"
+# password  = "geheim"
+# domain    = "tel.t-online.de"
+
+[sip]
+local_port         = 5070    # lokaler UDP-Port (nicht 5060, falls dort schon etwas läuft)
+# local_ip         = "192.168.1.50"   # nur nötig, wenn die automatische Erkennung falsch liegt
+nat_contact        = true    # öffentliche Adresse (received/rport) im Contact verwenden
+keepalive_interval = 20      # Sekunden zwischen NAT-Keepalives
+max_ring_seconds   = 300     # danach gilt ein Anruf ohne CANCEL als verpasst
+# allowed_networks = ["217.0.0.0/13"]   # optional: nur INVITEs aus diesen Netzen annehmen
+country_code       = "49"
+
+[web]
+host     = "0.0.0.0"
+port     = 8080
+username = "admin"           # HTTP-Basic-Auth; beide leer lassen = kein Login
+password = "bitte-aendern"
+timezone = "Europe/Berlin"
+title    = "Anrufliste"
+
+[database]
+path = "/var/lib/calllog/calls.db"
+
+[logging]
+level = "INFO"

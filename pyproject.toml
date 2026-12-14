@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sip-calllog"
+version = "1.0.0"
+description = "Registriert sich per SIP (z. B. Telekom), speichert eingehende Anrufe in SQLite und zeigt sie im Web-Portal."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "jinja2>=3.1",
+    "tzdata",
+    "dnspython>=2.4",
+]
+
+[project.scripts]
+calllog = "calllog.__main__:main"
+
+[tool.setuptools]
+packages = ["calllog"]
+
+[tool.setuptools.package-data]
+calllog = ["templates/*.html", "static/*"]

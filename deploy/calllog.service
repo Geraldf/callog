@@ -1,0 +1,21 @@
+[Unit]
+Description=SIP-CallLog (Anrufprotokoll + Web-Portal)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=calllog
+Group=calllog
+ExecStart=/opt/calllog/venv/bin/python -m calllog --config /etc/calllog/config.toml
+Restart=always
+RestartSec=5
+# Härtung
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/calllog
+
+[Install]
+WantedBy=multi-user.target

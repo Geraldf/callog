@@ -1,0 +1,10 @@
+services:
+  calllog:
+    build: .
+    restart: unless-stopped
+    network_mode: host          # SIP/UDP braucht direkten Netzzugriff (NAT/rport)
+    volumes:
+      - ./config.toml:/config/config.toml:ro   # in config.toml: [database] path = "/data/calls.db"
+      - calllog-data:/data
+volumes:
+  calllog-data:
